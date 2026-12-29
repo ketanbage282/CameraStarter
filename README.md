@@ -27,3 +27,12 @@ Android 8.0 (API 26) or newer, and the CAMERA permission.
 ## Status
 Tested on a Pixel 8 emulator only, not yet on a physical device.
 Unit tests cover the retry policy.
+
+## Installation
+```kotlin
+// settings.gradle.kts
+maven { url = uri("https://jitpack.io") }
+
+// app/build.gradle.kts
+implementation("com.github.ketanbage282:camera2recovery:v0.1.0")
+```
