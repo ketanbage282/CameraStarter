@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "CameraStarter"
 include(":app")
 include(":camera2recovery")
+include(":camera2metrics")

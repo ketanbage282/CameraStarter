@@ -122,7 +122,7 @@ public final class RecoveringCamera implements AutoCloseable {
                             if (current != generation) return;
                             try {
                                 session.setRepeatingRequest(
-                                        config.repeatingRequest(camera), null, handler);
+                                        config.repeatingRequest(camera), config.captureCallback(), handler);
                                 policy.reset();
                                 machine.moveTo(CameraState.ACTIVE);
                             } catch (CameraAccessException e) {

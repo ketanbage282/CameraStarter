@@ -1,18 +1,24 @@
 package com.github.ketanbage282.camera2recovery.demo;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraAccessException;
+import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CaptureResult;
+import android.hardware.camera2.TotalCaptureResult;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.widget.TextView;
-import android.app.Activity;
 
+import com.github.ketanbage282.camera2metrics.CameraMetrics;
+import com.github.ketanbage282.camera2metrics.CameraMetrics.Metric;
+import com.github.ketanbage282.camera2recovery.CameraState;
 import com.github.ketanbage282.camera2recovery.RecoveringCamera;
 import com.github.ketanbage282.camera2recovery.SessionConfig;
 
@@ -20,6 +26,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class MainActivity extends Activity implements SurfaceHolder.Callback {
+    private final CameraMetrics metrics = new CameraMetrics();
     private RecoveringCamera camera;
     private SurfaceHolder holder;
     private boolean surfaceReady;
@@ -50,11 +57,50 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 builder.addTarget(holder.getSurface());
                 return builder.build();
             }
+
+            @Override
+            public CameraCaptureSession.CaptureCallback captureCallback() {
+                return new CameraCaptureSession.CaptureCallback() {
+                    @Override
+                    public void onCaptureCompleted(CameraCaptureSession session,
+                                                   CaptureRequest request, TotalCaptureResult result) {
+                        if (metrics.stop(Metric.FIRST_FRAME)) {
+                            Log.d("RecoveryDemo", "first frame ms="
+                                    + metrics.percentileMs(Metric.FIRST_FRAME, 50));
+                        }
+                        Long time = result.get(CaptureResult.SENSOR_TIMESTAMP);
+                        Long duration = result.get(CaptureResult.SENSOR_FRAME_DURATION);
+                        if (time != null && duration != null) {
+                            metrics.onFrame(time, duration);
+                        }
+                    }
+                };
+            }
         };
 
         camera = new RecoveringCamera(this, "0", config, (from, to) -> {
-            Log.d("RecoveryDemo", from + " -> " + to);
-            runOnUiThread(() -> stateView.setText(to.name()));
+            if (to == CameraState.OPENING) {
+                metrics.start(Metric.OPEN);
+                metrics.start(Metric.FIRST_FRAME);
+            }
+            if (from == CameraState.ACTIVE && to == CameraState.RECOVERING) {
+                metrics.start(Metric.RECOVERY);
+            }
+            if (to == CameraState.ACTIVE) {
+                metrics.stop(Metric.OPEN);
+                metrics.stop(Metric.RECOVERY);
+            } else {
+                metrics.onStreamStopped();
+            }
+            if (to == CameraState.CLOSED || to == CameraState.FAILED) {
+                metrics.cancel(Metric.RECOVERY);
+            }
+            String text = to.name()
+                    + "\nopen p50: " + metrics.percentileMs(Metric.OPEN, 50) + " ms"
+                    + "\nrecovery p50: " + metrics.percentileMs(Metric.RECOVERY, 50) + " ms"
+                    + "\ndropped: " + metrics.droppedFrames();
+            Log.d("RecoveryDemo", from + " -> " + text.replace('\n', ' '));
+            runOnUiThread(() -> stateView.setText(text));
         });
 
         if (!hasPermission()) {
@@ -84,7 +130,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         startIfReady();
     }
 
-    // onStop, not onPause: in split screen a paused app is still visible
     @Override
     protected void onStop() {
         started = false;

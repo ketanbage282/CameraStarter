@@ -38,6 +38,7 @@ android {
 
 dependencies {
     implementation(project(":camera2recovery"))
+    implementation(project(":camera2metrics"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
