@@ -12,6 +12,7 @@
             <option value="$PROJECT_DIR$/app" />
             <option value="$PROJECT_DIR$/camera2metrics" />
             <option value="$PROJECT_DIR$/camera2recovery" />
+            <option value="$PROJECT_DIR$/composeratelimiter" />
           </set>
         </option>
       </GradleProjectSettings>
