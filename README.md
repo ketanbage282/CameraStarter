@@ -34,5 +34,5 @@ Unit tests cover the retry policy.
 maven { url = uri("https://jitpack.io") }
 
 // app/build.gradle.kts
-implementation("com.github.ketanbage282:camera2recovery:v0.1.0")
+implementation("com.github.ketanbage282.CameraStarter:camera2recovery:v0.2.0")
 ```
